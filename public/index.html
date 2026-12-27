@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="id" data-theme="light" data-font="sans">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Money Journal (Firebase)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow" id="greetingText">Halo</p>
+        <h1 class="app-title">Money Journal</h1>
+      </div>
+      <div class="topbar-right">
+        <span class="chip" id="syncStatus">Local</span>
+        <span class="chip" id="currencyBadge">IDR</span>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- 1. DASHBOARD -->
+      <section class="tab-panel active" id="tab-dashboard">
+        <div class="stats-grid">
+          <article class="card">
+            <span class="label" data-i18n="balance">Saldo Normal</span>
+            <strong class="value" id="statBalance">0</strong>
+          </article>
+          <article class="card">
+            <span class="label" data-i18n="savings">Saldo Tabungan</span>
+            <strong class="value" id="statSavings">0</strong>
+          </article>
+          <article class="card">
+            <span class="label" data-i18n="income">Pemasukan</span>
+            <strong class="value" id="statIncome">0</strong>
+          </article>
+          <article class="card">
+            <span class="label" data-i18n="expense">Pengeluaran</span>
+            <strong class="value" id="statExpense">0</strong>
+          </article>
+        </div>
+
+        <div class="charts-grid">
+          <article class="card">
+            <h2 class="card-title" data-i18n="lineChartTitle">Pemasukan vs Pengeluaran</h2>
+            <canvas id="lineChart" height="190"></canvas>
+          </article>
+          <article class="card">
+            <h2 class="card-title" data-i18n="donutChartTitle">Alokasi Pengeluaran</h2>
+            <canvas id="donutChart" height="190"></canvas>
+            <div id="donutLegend" class="legend"></div>
+          </article>
+        </div>
+
+        <article class="card">
+          <div class="row-between">
+            <h2 class="card-title" data-i18n="recentActivity">Aktivitas Terakhir</h2>
+            <span class="muted" id="txCount">0</span>
+          </div>
+          <ul class="list" id="recentList"></ul>
+        </article>
+      </section>
+
+      <!-- 2. PENGELUARAN -->
+      <section class="tab-panel" id="tab-expense">
+        <article class="card">
+          <h2 class="card-title" data-i18n="addExpense">Catat Pengeluaran</h2>
+          <form id="expenseForm" class="form-grid">
+            <label>
+              <span data-i18n="note">Keterangan</span>
+              <input type="text" id="expNote" required />
+            </label>
+            <label>
+              <span data-i18n="amount">Nominal</span>
+              <input type="number" id="expAmount" min="1" step="any" required />
+            </label>
+            <label>
+              <span data-i18n="category">Kategori</span>
+              <select id="expCategory"></select>
+            </label>
+            <label>
+              <span data-i18n="source">Sumber Dana</span>
+              <select id="expSource">
+                <option value="normal" data-i18n="normalBalance">Saldo Normal</option>
+                <option value="savings" data-i18n="savingsBalance">Saldo Tabungan</option>
+              </select>
+            </label>
+            <button type="submit" class="btn-primary full" data-i18n="save">Simpan</button>
+          </form>
+        </article>
+
+        <article class="card">
+          <div class="row-between wrap">
+            <h2 class="card-title" data-i18n="expenseHistory">Riwayat Pengeluaran</h2>
+            <div class="export-bar">
+              <input type="date" id="expFrom" />
+              <input type="date" id="expTo" />
+              <button type="button" class="btn-outline" id="exportExpenseXls">.XLS</button>
+            </div>
+          </div>
+          <ul class="list" id="expenseList"></ul>
+        </article>
+      </section>
+
+      <!-- 3. PEMASUKAN -->
+      <section class="tab-panel" id="tab-income">
+        <article class="card">
+          <h2 class="card-title" data-i18n="addIncome">Catat Pemasukan</h2>
+          <form id="incomeForm" class="form-grid">
+            <label>
+              <span data-i18n="note">Keterangan</span>
+              <input type="text" id="incNote" required />
+            </label>
+            <label>
+              <span data-i18n="amount">Nominal</span>
+              <input type="number" id="incAmount" min="1" step="any" required />
+            </label>
+            <label>
+              <span data-i18n="allocation">Alokasi Dana</span>
+              <select id="incTarget">
+                <option value="normal" data-i18n="normalBalance">Saldo Normal</option>
+                <option value="savings" data-i18n="savingsBalance">Saldo Tabungan</option>
+              </select>
+            </label>
+            <button type="submit" class="btn-primary full" data-i18n="save">Simpan</button>
+          </form>
+        </article>
+
+        <article class="card">
+          <h2 class="card-title" data-i18n="incomeHistory">Riwayat Pemasukan</h2>
+          <ul class="list" id="incomeList"></ul>
+        </article>
+      </section>
+
+      <!-- 4. TABUNGAN -->
+      <section class="tab-panel" id="tab-savings">
+        <article class="card">
+          <div class="row-between wrap">
+            <div>
+              <span class="label" data-i18n="savings">Saldo Tabungan</span>
+              <strong class="value-lg" id="savingsBalanceBig">0</strong>
+            </div>
+            <button type="button" class="btn-outline" id="exportSavingsXls">Export .XLS</button>
+          </div>
+        </article>
+
+        <article class="card">
+          <h2 class="card-title" data-i18n="savingsMutation">Mutasi Tabungan</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="day">Hari</th>
+                  <th data-i18n="date">Tanggal</th>
+                  <th data-i18n="note">Keterangan</th>
+                  <th data-i18n="amount">Nominal</th>
+                  <th data-i18n="flow">Masuk / Keluar</th>
+                </tr>
+              </thead>
+              <tbody id="savingsTableBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- 5. PENGATURAN -->
+      <section class="tab-panel" id="tab-settings">
+        <article class="card">
+          <h2 class="card-title" data-i18n="settings">Pengaturan</h2>
+          <div class="form-grid">
+            <label>
+              <span data-i18n="name">Nama</span>
+              <input type="text" id="setName" />
+            </label>
+            <label>
+              <span data-i18n="themeMode">Mode Tampilan</span>
+              <select id="setTheme">
+                <option value="light">Light Mode</option>
+                <option value="dark">Dark Mode</option>
+              </select>
+            </label>
+            <label>
+              <span data-i18n="widgetTheme">Tema Widget (Catatan: Web)</span>
+              <select id="setWidgetTheme">
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </label>
+            <label>
+              <span data-i18n="fontChoice">Pilihan Font</span>
+              <select id="setFont">
+                <option value="sans">Inter / System Sans</option>
+                <option value="grotesk">Space Grotesk / Geometric</option>
+                <option value="mono">JetBrains Mono / Minimal Mono</option>
+              </select>
+            </label>
+            <label>
+              <span data-i18n="language">Bahasa</span>
+              <select id="setLang">
+                <option value="id">Indonesia</option>
+                <option value="en">English</option>
+              </select>
+            </label>
+            <label>
+              <span data-i18n="currency">Mata Uang</span>
+              <input type="text" id="setCurrency" maxlength="6" />
+            </label>
+            <label class="full">
+              <span data-i18n="categories">Kategori (pisahkan dengan koma)</span>
+              <input type="text" id="setCategories" />
+            </label>
+            <label class="full">
+              <span>Room / Ruang Sinkronisasi Pribadi (Firebase)</span>
+              <input type="text" id="setRoomId" placeholder="contoh: uang-pribadi-aku" />
+            </label>
+            <button type="button" class="btn-primary full" id="saveSettings" data-i18n="saveSettings">Simpan Pengaturan</button>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Bottom Navigation">
+      <button class="nav-btn active" data-tab="dashboard" data-i18n="navDashboard">Dashboard</button>
+      <button class="nav-btn" data-tab="expense" data-i18n="navExpense">Pengeluaran</button>
+      <button class="nav-btn" data-tab="income" data-i18n="navIncome">Pemasukan</button>
+      <button class="nav-btn" data-tab="savings" data-i18n="navSavings">Tabungan</button>
+      <button class="nav-btn" data-tab="settings" data-i18n="navSettings">Pengaturan</button>
+    </nav>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
